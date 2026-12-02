@@ -1,0 +1,15 @@
+{
+  "name": "Hlášení řidičů – MoveTo",
+  "short_name": "MoveTo",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eef2f6",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2769/2769339.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
