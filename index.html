@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#1e3a8a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MoveTo">
   <title>Hlášení řidičů – MoveTo</title>
   <link rel="manifest" href="manifest.json">
   <style>
@@ -31,7 +32,14 @@
     .btn-start { background: #059669; color: #fff; }
     .btn-dark { background: #1f2937; color: #fff; }
     .btn:disabled { background: #9ca3af; cursor: not-allowed; }
-    input[type="file"] { width: 100%; padding: 12px; background: #f9fafb; border: 1.5px dashed #9ca3af; border-radius: 10px; font-size: 15px; margin-top: 6px; }
+    .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .photo-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; border-radius: 10px; border: 1.5px dashed #6b7280; background: #fff; font-size: 14px; font-weight: 700; color: #1f2937; cursor: pointer; text-align: center; }
+    .photo-btn.cam { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .photo-preview-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .photo-thumb-wrap { position: relative; width: 74px; height: 74px; border-radius: 8px; overflow: hidden; border: 1.5px solid #d1d5db; }
+    .photo-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-del-btn { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(220, 38, 38, 0.9); color: #fff; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; }
+    .photo-count-badge { font-size: 13px; font-weight: 700; margin-top: 6px; color: #065f46; }
     .alert { background: #fef2f2; border-left: 4px solid #dc2626; padding: 12px; margin-top: 10px; border-radius: 8px; color: #991b1b; font-size: 14px; font-weight: 600; }
     .info-box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px; margin-top: 10px; border-radius: 8px; color: #1e40af; font-size: 14px; font-weight: 600; }
     .success-box { background: #ecfdf5; border-left: 4px solid #059669; padding: 14px; margin-top: 10px; border-radius: 8px; color: #065f46; font-size: 15px; font-weight: 700; }
@@ -154,8 +162,15 @@
   </div>
 
   <div id="photoReqBox" class="alert hidden">
-    📸 Povinná fotka všeho (Špatně roztřízeno / Nevešlo se / Storno / Vratky)!
-    <input type="file" id="fotoIncidents" accept="image/*" capture="environment" multiple>
+    📸 Povinná fotka všeho (Špatně roztřízeno / Nevešlo se / Storno / Vratky)! Můžeš vyfotit i více fotek postupně:
+    <div class="photo-btns">
+      <button type="button" class="photo-btn cam" onclick="triggerPhotoInput('camIncidents')">📷 Vyfotit další</button>
+      <button type="button" class="photo-btn" onclick="triggerPhotoInput('galIncidents')">🖼️ Z galerie (více)</button>
+    </div>
+    <input type="file" id="camIncidents" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFiles(this, 'incident')">
+    <input type="file" id="galIncidents" accept="image/*" multiple class="hidden" onchange="handlePhotoFiles(this, 'incident')">
+    <div id="countIncidents" class="photo-count-badge"></div>
+    <div id="previewIncidents" class="photo-preview-grid"></div>
   </div>
 
   <div id="boxDohledat" class="info-box hidden" style="background:#fffbeb; border-color:#d97706; color:#92400e;">
@@ -190,8 +205,15 @@
     <div id="podporaAno" class="hidden">
       <label>Co ti řekli na podpoře? *</label>
       <textarea id="infoPodpora" rows="2" placeholder="Zapiš instrukce od podpory..."></textarea>
-      <label>📸 Povinná fotka nefunkčního AB *</label>
-      <input type="file" id="fotoAB" accept="image/*" capture="environment" multiple>
+      <label>📸 Povinná fotka nefunkčního AB * (můžeš přidat více fotek)</label>
+      <div class="photo-btns">
+        <button type="button" class="photo-btn cam" onclick="triggerPhotoInput('camAB')">📷 Vyfotit další</button>
+        <button type="button" class="photo-btn" onclick="triggerPhotoInput('galAB')">🖼️ Z galerie (více)</button>
+      </div>
+      <input type="file" id="camAB" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFiles(this, 'nefunkcni_AB')">
+      <input type="file" id="galAB" accept="image/*" multiple class="hidden" onchange="handlePhotoFiles(this, 'nefunkcni_AB')">
+      <div id="countAB" class="photo-count-badge"></div>
+      <div id="previewAB" class="photo-preview-grid"></div>
     </div>
   </div>
 
@@ -216,8 +238,16 @@
     <div class="step-progress" id="endProgress">Konec trasy</div>
     <div class="step-title" id="endTitle">Vykládka na depu</div>
   </div>
-  <label>📸 Povinné fotky beden, co vracíš na depo *</label>
-  <input type="file" id="fotoVykladka" accept="image/*" capture="environment" multiple>
+  <label>📸 Povinné fotky beden, co vracíš na depo * (můžeš vyfotit více fotek postupně)</label>
+  <div class="photo-btns">
+    <button type="button" class="photo-btn cam" onclick="triggerPhotoInput('camVykladka')">📷 Vyfotit další</button>
+    <button type="button" class="photo-btn" onclick="triggerPhotoInput('galVykladka')">🖼️ Z galerie (více)</button>
+  </div>
+  <input type="file" id="camVykladka" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFiles(this, 'vykladka')">
+  <input type="file" id="galVykladka" accept="image/*" multiple class="hidden" onchange="handlePhotoFiles(this, 'vykladka')">
+  <div id="countVykladka" class="photo-count-badge"></div>
+  <div id="previewVykladka" class="photo-preview-grid"></div>
+
   <label>Poznámka k vykládce (počet beden apod.)</label>
   <textarea id="poznamkaVykladka" rows="3" placeholder="Např. 4 vratkové bedny, 1 nefunkční..."></textarea>
   <button class="btn btn-dark" id="btnSubmitVyk" onclick="sendData('VYKLADKA')">Odeslat vykládku a ukončit trasu</button>
@@ -230,16 +260,88 @@
 <div id="statusMsg" class="hidden"></div>
 
 <script>
-  // SEM VLOŽ SVOU URL Z GOOGLE APPS SCRIPTU (končící na /exec):
   const GAS_URL = 'https://script.google.com/macros/s/AKfycbzMGCTuBb_ikj8Nc_KY9WU_mLuDA1TYF0nym6FD-DUUyVgNrvg36EizrxIzPEDB4E3XZQ/exec';
 
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
 
+  let photoStore = {
+    incident: [],
+    nefunkcni_AB: [],
+    vykladka: []
+  };
+
   const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-  // Komunikace s Google Apps Scriptem přes fetch (bez CORS chyb)
+  function triggerPhotoInput(inputId) {
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.value = '';
+      el.click();
+    }
+  }
+
+  async function handlePhotoFiles(inputEl, tag) {
+    const files = Array.from(inputEl.files || []);
+    if (!files.length) return;
+    for (const f of files) {
+      const compressed = await compressImage(f, tag);
+      photoStore[tag].push(compressed);
+    }
+    inputEl.value = '';
+    renderPhotoPreviews(tag);
+  }
+
+  function removePhoto(tag, idx) {
+    photoStore[tag].splice(idx, 1);
+    renderPhotoPreviews(tag);
+  }
+
+  function renderPhotoPreviews(tag) {
+    const map = {
+      incident: { prev: 'previewIncidents', cnt: 'countIncidents' },
+      nefunkcni_AB: { prev: 'previewAB', cnt: 'countAB' },
+      vykladka: { prev: 'previewVykladka', cnt: 'countVykladka' }
+    };
+    const cfg = map[tag];
+    if (!cfg) return;
+
+    const list = photoStore[tag];
+    const cntEl = document.getElementById(cfg.cnt);
+    const prevEl = document.getElementById(cfg.prev);
+
+    cntEl.textContent = list.length > 0 ? `✅ Připraveno fotek: ${list.length}` : '';
+    prevEl.innerHTML = '';
+
+    list.forEach((item, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'photo-thumb-wrap';
+
+      const img = document.createElement('img');
+      img.src = item.dataUrl;
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'photo-del-btn';
+      del.textContent = '×';
+      del.onclick = () => removePhoto(tag, idx);
+
+      wrap.appendChild(img);
+      wrap.appendChild(del);
+      prevEl.appendChild(wrap);
+    });
+  }
+
+  function resetAllPhotos() {
+    photoStore.incident = [];
+    photoStore.nefunkcni_AB = [];
+    photoStore.vykladka = [];
+    renderPhotoPreviews('incident');
+    renderPhotoPreviews('nefunkcni_AB');
+    renderPhotoPreviews('vykladka');
+  }
+
   async function callApi(bodyObj) {
     const response = await fetch(GAS_URL, {
       method: 'POST',
@@ -469,7 +571,7 @@
     if (currentIndex >= routeSteps.length) return;
 
     const step = routeSteps[currentIndex];
-    const photosToProcess = [];
+    let photosToSend = [];
     let payload = {
       depo, smena, trasa, ridic, spz,
       typHlaseni: mode, kodAB: step.kodAB, nazevAB: step.nazevAB
@@ -480,9 +582,8 @@
       const jVal = Number(document.getElementById('j').value || 0);
       const lVal = Number(document.getElementById('l').value || 0);
       const mVal = Number(document.getElementById('m').value || 0);
-      const incFiles = document.getElementById('fotoIncidents').files;
 
-      if ((iVal + jVal + lVal + mVal) > 0 && incFiles.length === 0) {
+      if ((iVal + jVal + lVal + mVal) > 0 && photoStore.incident.length === 0) {
         alert('U položek Špatně roztřízeno / Nevešlo se / Storno / Vratky musíš vyfotit vše!');
         return;
       }
@@ -501,14 +602,13 @@
           alert('Napiš, co ti řekli na podpoře!');
           return;
         }
-        if (document.getElementById('fotoAB').files.length === 0) {
+        if (photoStore.nefunkcni_AB.length === 0) {
           alert('Přilož fotku nefunkčního AB!');
           return;
         }
       }
 
-      for (let f of incFiles) photosToProcess.push(compressImage(f, 'incident'));
-      for (let f of document.getElementById('fotoAB').files) photosToProcess.push(compressImage(f, 'nefunkcni_AB'));
+      photosToSend = [...photoStore.incident, ...photoStore.nefunkcni_AB];
 
       payload = {
         ...payload,
@@ -527,12 +627,11 @@
         poznamka: document.getElementById('poznamka').value.trim()
       };
     } else if (mode === 'VYKLADKA') {
-      const vykFiles = document.getElementById('fotoVykladka').files;
-      if (vykFiles.length === 0) {
+      if (photoStore.vykladka.length === 0) {
         alert('Přilož fotky beden, co vracíš na depo!');
         return;
       }
-      for (let f of vykFiles) photosToProcess.push(compressImage(f, 'vykladka'));
+      photosToSend = [...photoStore.vykladka];
       payload.poznamka = document.getElementById('poznamkaVykladka').value.trim();
     }
 
@@ -543,10 +642,12 @@
     const msg = document.getElementById('statusMsg');
     msg.className = 'info-box';
     msg.classList.remove('hidden');
-    msg.textContent = mode === 'ODJEZD' ? '⏳ Zapisuji odjezd...' : '⏳ Odesílám data a fotky...';
+    msg.textContent = mode === 'ODJEZD'
+      ? '⏳ Zapisuji odjezd...'
+      : `⏳ Odesílám data a fotky (${photosToSend.length} ks)...`;
 
     try {
-      payload.photos = await Promise.all(photosToProcess);
+      payload.photos = photosToSend;
       const res = await callApi({ action: 'submitReport', payload });
       btn.disabled = false;
       currentIndex++;
@@ -556,9 +657,7 @@
         : `✅ Uloženo (${res.result.time}).`;
 
       ['h','i','j','k','l','m'].forEach(id => document.getElementById(id).value = 0);
-      document.getElementById('fotoIncidents').value = '';
-      document.getElementById('fotoAB').value = '';
-      document.getElementById('fotoVykladka').value = '';
+      resetAllPhotos();
       document.getElementById('abStav').value = 'OK';
       document.getElementById('skenerPotvrzeno').checked = false;
       document.getElementById('volalPodporu').value = '';
