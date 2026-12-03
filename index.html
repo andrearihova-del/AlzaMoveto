@@ -19,8 +19,8 @@
     .step-banner { background: #1e3a8a; color: #fff; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
     .step-progress { font-size: 13px; text-transform: uppercase; opacity: 0.85; margin-bottom: 4px; }
     .step-title { font-size: 18px; font-weight: 700; line-height: 1.3; }
-    .nav-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
-    .nav-btn { display: block; text-align: center; text-decoration: none; padding: 10px 4px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(255,255,255,0.2); }
+    .nav-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .nav-btn { display: block; text-align: center; text-decoration: none; padding: 10px 4px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(255,255,255,0.22); }
     .counter-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
     .counter-label { font-weight: 600; font-size: 15px; flex: 1; padding-right: 8px; }
     .counter-ctrl { display: flex; align-items: center; gap: 6px; }
@@ -31,6 +31,7 @@
     .btn-primary { background: #2563eb; color: #fff; }
     .btn-start { background: #059669; color: #fff; }
     .btn-dark { background: #1f2937; color: #fff; }
+    .btn-back { background: #f3f4f6; color: #374151; border: 1.5px solid #d1d5db; font-size: 15px; padding: 12px; margin-top: 10px; }
     .btn:disabled { background: #9ca3af; cursor: not-allowed; }
     .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .photo-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; border-radius: 10px; border: 1.5px dashed #6b7280; background: #fff; font-size: 14px; font-weight: 700; color: #1f2937; cursor: pointer; text-align: center; }
@@ -76,10 +77,10 @@
   </select>
 
   <label>4. Jméno řidiče *</label>
-  <input type="text" id="ridic" placeholder="Jméno a příjmení">
+  <input type="text" id="ridic" placeholder="Jméno a příjmení" oninput="saveSessionState()">
 
   <label>5. SPZ vozidla *</label>
-  <input type="text" id="spz" placeholder="Např. 1ARV681" style="text-transform: uppercase;">
+  <input type="text" id="spz" placeholder="Např. 1ARV681" style="text-transform: uppercase;" oninput="saveSessionState()">
 </div>
 
 <div id="infoPrompt" class="info-box">⏳ Načítám seznam tras...</div>
@@ -100,6 +101,7 @@
     <div class="step-progress" id="stepProgress">Box 1 z 1</div>
     <div class="step-title" id="stepTitle">AB...</div>
     <div id="navLinks" class="nav-btns hidden">
+      <a id="linkApple" href="#" target="_blank" class="nav-btn">🍎 Apple Mapy</a>
       <a id="linkGmaps" href="#" target="_blank" class="nav-btn">📍 Google Maps</a>
       <a id="linkWaze" href="#" target="_blank" class="nav-btn">🚗 Waze</a>
       <a id="linkMapy" href="#" target="_blank" class="nav-btn">🗺️ Mapy.cz</a>
@@ -116,7 +118,7 @@
     <span class="counter-label">Neplatný kód (H)</span>
     <div class="counter-ctrl">
       <button type="button" class="step-btn" onclick="stepVal('h', -1)">−</button>
-      <input type="number" inputmode="numeric" class="num-input" id="h" min="0" value="0" oninput="checkPhotoReqs()">
+      <input type="number" inputmode="numeric" class="num-input" id="h" min="0" value="0" oninput="onFormEdited()">
       <button type="button" class="step-btn plus" onclick="stepVal('h', 1)">+</button>
     </div>
   </div>
@@ -124,7 +126,7 @@
     <span class="counter-label">Špatně roztřízeno (I)</span>
     <div class="counter-ctrl">
       <button type="button" class="step-btn" onclick="stepVal('i', -1)">−</button>
-      <input type="number" inputmode="numeric" class="num-input" id="i" min="0" value="0" oninput="checkPhotoReqs()">
+      <input type="number" inputmode="numeric" class="num-input" id="i" min="0" value="0" oninput="onFormEdited()">
       <button type="button" class="step-btn plus" onclick="stepVal('i', 1)">+</button>
     </div>
   </div>
@@ -132,7 +134,7 @@
     <span class="counter-label">Nevešlo se (J)</span>
     <div class="counter-ctrl">
       <button type="button" class="step-btn" onclick="stepVal('j', -1)">−</button>
-      <input type="number" inputmode="numeric" class="num-input" id="j" min="0" value="0" oninput="checkPhotoReqs()">
+      <input type="number" inputmode="numeric" class="num-input" id="j" min="0" value="0" oninput="onFormEdited()">
       <button type="button" class="step-btn plus" onclick="stepVal('j', 1)">+</button>
     </div>
   </div>
@@ -140,7 +142,7 @@
     <span class="counter-label">Chybějící zboží (K)</span>
     <div class="counter-ctrl">
       <button type="button" class="step-btn" onclick="stepVal('k', -1)">−</button>
-      <input type="number" inputmode="numeric" class="num-input" id="k" min="0" value="0" oninput="checkPhotoReqs()">
+      <input type="number" inputmode="numeric" class="num-input" id="k" min="0" value="0" oninput="onFormEdited()">
       <button type="button" class="step-btn plus" onclick="stepVal('k', 1)">+</button>
     </div>
   </div>
@@ -148,7 +150,7 @@
     <span class="counter-label">Storno (L)</span>
     <div class="counter-ctrl">
       <button type="button" class="step-btn" onclick="stepVal('l', -1)">−</button>
-      <input type="number" inputmode="numeric" class="num-input" id="l" min="0" value="0" oninput="checkPhotoReqs()">
+      <input type="number" inputmode="numeric" class="num-input" id="l" min="0" value="0" oninput="onFormEdited()">
       <button type="button" class="step-btn plus" onclick="stepVal('l', 1)">+</button>
     </div>
   </div>
@@ -156,7 +158,7 @@
     <span class="counter-label">Vratky (M)</span>
     <div class="counter-ctrl">
       <button type="button" class="step-btn" onclick="stepVal('m', -1)">−</button>
-      <input type="number" inputmode="numeric" class="num-input" id="m" min="0" value="0" oninput="checkPhotoReqs()">
+      <input type="number" inputmode="numeric" class="num-input" id="m" min="0" value="0" oninput="onFormEdited()">
       <button type="button" class="step-btn plus" onclick="stepVal('m', 1)">+</button>
     </div>
   </div>
@@ -174,8 +176,8 @@
   </div>
 
   <div id="boxDohledat" class="info-box hidden" style="background:#fffbeb; border-color:#d97706; color:#92400e;">
-    <label style="margin-top:0; color:#92400e;">🔍 Jak dohledat / vzkaz pro ostatní (číslo balíku, popis):</label>
-    <textarea id="poznamkaDohledat" rows="2" placeholder="Např. Chybí balík, zůstal na depu..."></textarea>
+    <label style="margin-top:0; color:#92400e;">🔍 Jak dohledat / detaily k problémům (číslo balíku, popis):</label>
+    <textarea id="poznamkaDohledat" rows="2" placeholder="Např. Chybí balík, zůstal na depu..." oninput="saveDraftState()"></textarea>
   </div>
 
   <label>Stav AB a skeneru</label>
@@ -204,7 +206,7 @@
     </div>
     <div id="podporaAno" class="hidden">
       <label>Co ti řekli na podpoře? *</label>
-      <textarea id="infoPodpora" rows="2" placeholder="Zapiš instrukce od podpory..."></textarea>
+      <textarea id="infoPodpora" rows="2" placeholder="Zapiš instrukce od podpory..." oninput="saveDraftState()"></textarea>
       <label>📸 Povinná fotka nefunkčního AB * (můžeš přidat více fotek)</label>
       <div class="photo-btns">
         <button type="button" class="photo-btn cam" onclick="triggerPhotoInput('camAB')">📷 Vyfotit další</button>
@@ -219,18 +221,19 @@
 
   <label>Komplikace na trase / důvod zpoždění</label>
   <div class="chk-grid">
-    <label class="chk-chip"><input type="checkbox" class="komp" value="Nehoda"> Nehoda</label>
-    <label class="chk-chip"><input type="checkbox" class="komp" value="Porucha vozidla"> Porucha</label>
-    <label class="chk-chip"><input type="checkbox" class="komp" value="Kolona / objížďka"> Kolona</label>
-    <label class="chk-chip"><input type="checkbox" class="komp" value="Zdržení na nakládce"> Nakládka</label>
-    <label class="chk-chip"><input type="checkbox" class="komp" value="Počasí"> Počasí</label>
+    <label class="chk-chip"><input type="checkbox" class="komp" value="Nehoda" onchange="saveDraftState()"> Nehoda</label>
+    <label class="chk-chip"><input type="checkbox" class="komp" value="Porucha vozidla" onchange="saveDraftState()"> Porucha</label>
+    <label class="chk-chip"><input type="checkbox" class="komp" value="Kolona / objížďka" onchange="saveDraftState()"> Kolona</label>
+    <label class="chk-chip"><input type="checkbox" class="komp" value="Zdržení na nakládce" onchange="saveDraftState()"> Nakládka</label>
+    <label class="chk-chip"><input type="checkbox" class="komp" value="Počasí" onchange="saveDraftState()"> Počasí</label>
   </div>
-  <input type="text" id="komplikaceDetail" placeholder="Další důvod / upřesnění..." style="margin-top:8px;">
+  <input type="text" id="komplikaceDetail" placeholder="Další důvod / upřesnění..." style="margin-top:8px;" oninput="saveDraftState()">
 
-  <label>Poznámka k AB (uloží se i pro další kurýry)</label>
-  <input type="text" id="poznamka" placeholder="Např. Kód brány 1234, zlobí zámek...">
+  <label>Poznámka k AB (čistý vzkaz pro další kurýry – kód brány apod.)</label>
+  <input type="text" id="poznamka" placeholder="Např. Kód brány 1234, zlobí zámek..." oninput="saveDraftState()">
 
   <button class="btn btn-primary" id="btnSubmitAB" onclick="sendData('AB')">Potvrdit AB a přejít na další ➔</button>
+  <button type="button" class="btn btn-back" id="btnBackAB" onclick="goBackOneStep()">⬅️ Vrátit se o krok zpět (opravit předchozí)</button>
 </div>
 
 <div id="panelVykladka" class="card hidden">
@@ -249,18 +252,23 @@
   <div id="previewVykladka" class="photo-preview-grid"></div>
 
   <label>Poznámka k vykládce (počet beden apod.)</label>
-  <textarea id="poznamkaVykladka" rows="3" placeholder="Např. 4 vratkové bedny, 1 nefunkční..."></textarea>
+  <textarea id="poznamkaVykladka" rows="3" placeholder="Např. 4 vratkové bedny, 1 nefunkční..." oninput="saveDraftState()"></textarea>
   <button class="btn btn-dark" id="btnSubmitVyk" onclick="sendData('VYKLADKA')">Odeslat vykládku a ukončit trasu</button>
+  <button type="button" class="btn btn-back" onclick="goBackOneStep()">⬅️ Vrátit se o krok zpět (na poslední AB)</button>
 </div>
 
 <div id="allDoneMsg" class="success-box hidden">
   ✅ Tato trasa už je dnes kompletně hotová (včetně vykládky). Můžeš vybrat další trasu.
+  <button type="button" class="btn btn-back" onclick="goBackOneStep()">⬅️ Vrátit se o krok zpět (opravit vykládku)</button>
 </div>
 
 <div id="statusMsg" class="hidden"></div>
 
 <script>
   const GAS_URL = 'https://script.google.com/macros/s/AKfycbzMGCTuBb_ikj8Nc_KY9WU_mLuDA1TYF0nym6FD-DUUyVgNrvg36EizrxIzPEDB4E3XZQ/exec';
+
+  const STORAGE_SESSION_KEY = 'moveto_session_v1';
+  const STORAGE_DRAFT_KEY = 'moveto_draft_v1';
 
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
@@ -274,7 +282,119 @@
 
   const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+  // Uložení výběru trasy a řidiče do paměti mobilu (proti pádu / reloadu při focení)
+  function saveSessionState() {
+    try {
+      const state = {
+        depo: document.getElementById('depo').value,
+        smena: document.getElementById('smena').value,
+        trasa: document.getElementById('trasa').value,
+        ridic: document.getElementById('ridic').value,
+        spz: document.getElementById('spz').value,
+        savedAt: Date.now()
+      };
+      localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function loadSessionState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      // Platnost uložené relace 18 hodin
+      if (parsed.savedAt && (Date.now() - parsed.savedAt) > 18 * 3600 * 1000) {
+        localStorage.removeItem(STORAGE_SESSION_KEY);
+        return null;
+      }
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Uložení rozepsaného boxu do paměti mobilu (pro případ restartu prohlížeče během focení)
+  function saveDraftState() {
+    try {
+      const step = routeSteps[currentIndex];
+      if (!step) return;
+      const draft = {
+        trasa: document.getElementById('trasa').value,
+        stepKey: step.kodAB || step.nazevAB,
+        h: document.getElementById('h').value,
+        i: document.getElementById('i').value,
+        j: document.getElementById('j').value,
+        k: document.getElementById('k').value,
+        l: document.getElementById('l').value,
+        m: document.getElementById('m').value,
+        abStav: document.getElementById('abStav').value,
+        volalPodporu: document.getElementById('volalPodporu').value,
+        infoPodpora: document.getElementById('infoPodpora').value,
+        komp: Array.from(document.querySelectorAll('.komp:checked')).map(c => c.value),
+        komplikaceDetail: document.getElementById('komplikaceDetail').value,
+        poznamkaDohledat: document.getElementById('poznamkaDohledat').value,
+        poznamka: document.getElementById('poznamka').value,
+        poznamkaVykladka: document.getElementById('poznamkaVykladka').value,
+        photos: photoStore
+      };
+      localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(draft));
+    } catch (e) {}
+  }
+
+  function restoreDraftForCurrentStep() {
+    try {
+      const raw = localStorage.getItem(STORAGE_DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      const step = routeSteps[currentIndex];
+      if (!step) return;
+
+      const currentKey = step.kodAB || step.nazevAB;
+      if (draft.trasa !== document.getElementById('trasa').value || draft.stepKey !== currentKey) {
+        return;
+      }
+
+      ['h', 'i', 'j', 'k', 'l', 'm'].forEach(id => {
+        if (draft[id] !== undefined) document.getElementById(id).value = draft[id];
+      });
+      if (draft.abStav) document.getElementById('abStav').value = draft.abStav;
+      if (draft.volalPodporu) document.getElementById('volalPodporu').value = draft.volalPodporu;
+      if (draft.infoPodpora) document.getElementById('infoPodpora').value = draft.infoPodpora;
+      if (draft.komplikaceDetail) document.getElementById('komplikaceDetail').value = draft.komplikaceDetail;
+      if (draft.poznamkaDohledat) document.getElementById('poznamkaDohledat').value = draft.poznamkaDohledat;
+      if (draft.poznamka) document.getElementById('poznamka').value = draft.poznamka;
+      if (draft.poznamkaVykladka) document.getElementById('poznamkaVykladka').value = draft.poznamkaVykladka;
+
+      if (Array.isArray(draft.komp)) {
+        document.querySelectorAll('.komp').forEach(c => {
+          c.checked = draft.komp.includes(c.value);
+        });
+      }
+
+      if (draft.photos) {
+        photoStore.incident = draft.photos.incident || [];
+        photoStore.nefunkcni_AB = draft.photos.nefunkcni_AB || [];
+        photoStore.vykladka = draft.photos.vykladka || [];
+        renderPhotoPreviews('incident');
+        renderPhotoPreviews('nefunkcni_AB');
+        renderPhotoPreviews('vykladka');
+      }
+
+      onAbStavChange();
+      onPodporaChange();
+      checkPhotoReqs();
+    } catch (e) {}
+  }
+
+  function clearDraftState() {
+    try {
+      localStorage.removeItem(STORAGE_DRAFT_KEY);
+    } catch (e) {}
+  }
+
   function triggerPhotoInput(inputId) {
+    saveSessionState();
+    saveDraftState();
     const el = document.getElementById(inputId);
     if (el) {
       el.value = '';
@@ -291,11 +411,13 @@
     }
     inputEl.value = '';
     renderPhotoPreviews(tag);
+    saveDraftState();
   }
 
   function removePhoto(tag, idx) {
     photoStore[tag].splice(idx, 1);
     renderPhotoPreviews(tag);
+    saveDraftState();
   }
 
   function renderPhotoPreviews(tag) {
@@ -360,16 +482,35 @@
     info.className = 'info-box';
     info.textContent = '⏳ Stahuji seznam tras...';
 
-    const now = new Date();
-    const hr = now.getHours();
-    const min = now.getMinutes();
-    const isNight = (hr >= 19 || hr < 5 || (hr === 5 && min < 30));
-    document.getElementById('smena').value = isNight ? 'N' : 'R';
+    const saved = loadSessionState();
+    if (saved) {
+      if (saved.depo) document.getElementById('depo').value = saved.depo;
+      if (saved.smena) document.getElementById('smena').value = saved.smena;
+      if (saved.ridic) document.getElementById('ridic').value = saved.ridic;
+      if (saved.spz) document.getElementById('spz').value = saved.spz;
+    } else {
+      const now = new Date();
+      const hr = now.getHours();
+      const min = now.getMinutes();
+      const isNight = (hr >= 19 || hr < 5 || (hr === 5 && min < 30));
+      document.getElementById('smena').value = isNight ? 'N' : 'R';
+    }
 
     try {
       const res = await callApi({ action: 'getInitialMeta' });
       ROUTES_META = res.data || { R: [], N: [], debug: '' };
-      onDepoOrShiftChange(false);
+      onDepoOrShiftChange(false, true);
+
+      if (saved && saved.trasa) {
+        const trasaSel = document.getElementById('trasa');
+        const exists = Array.from(trasaSel.options).some(o => o.value === saved.trasa);
+        if (exists) {
+          trasaSel.value = saved.trasa;
+          await onRouteChange(true);
+          return;
+        }
+      }
+
       info.className = 'success-box';
       info.textContent = `✅ Připraveno (Ráno: ${ROUTES_META.R.length} bodů, Noc: ${ROUTES_META.N.length} bodů). Vyber Depo, Směnu a Trasu.`;
     } catch (err) {
@@ -383,10 +524,15 @@
   function stepVal(id, delta) {
     const el = document.getElementById(id);
     el.value = Math.max(0, Number(el.value || 0) + delta);
-    checkPhotoReqs();
+    onFormEdited();
   }
 
-  function onDepoOrShiftChange(isShiftChange) {
+  function onFormEdited() {
+    checkPhotoReqs();
+    saveDraftState();
+  }
+
+  function onDepoOrShiftChange(isShiftChange, skipSave) {
     const depo = document.getElementById('depo').value;
     const smena = document.getElementById('smena').value;
     const trasaSel = document.getElementById('trasa');
@@ -394,6 +540,7 @@
     trasaSel.innerHTML = '<option value="">-- Vyber trasu --</option>';
     routeSteps = [];
     renderStep();
+    if (!skipSave) saveSessionState();
 
     const list = ROUTES_META[smena] || [];
     const filtered = depo ? list.filter(x => norm(x.depo) === norm(depo)) : list;
@@ -413,10 +560,12 @@
     trasaSel.disabled = false;
   }
 
-  async function onRouteChange() {
+  async function onRouteChange(isRestore) {
     const depo = document.getElementById('depo').value;
     const smena = document.getElementById('smena').value;
     const trasa = document.getElementById('trasa').value;
+
+    saveSessionState();
 
     if (!trasa) {
       routeSteps = [];
@@ -427,7 +576,9 @@
     const info = document.getElementById('infoPrompt');
     info.className = 'info-box';
     info.classList.remove('hidden');
-    info.textContent = '⏳ Načítám aktuální stav trasy a poznámky...';
+    info.textContent = isRestore
+      ? '⏳ Obnovuji rozdělanou trasu přesně tam, kde jsi skončil...'
+      : '⏳ Načítám aktuální stav trasy a poznámky...';
     document.getElementById('panelOdjezd').classList.add('hidden');
     document.getElementById('panelAB').classList.add('hidden');
     document.getElementById('panelVykladka').classList.add('hidden');
@@ -438,11 +589,28 @@
       routeSteps = res.state.steps;
       currentIndex = res.state.nextIndex;
       renderStep();
+      restoreDraftForCurrentStep();
     } catch (err) {
       info.className = 'alert';
       info.classList.remove('hidden');
       info.textContent = '❌ Chyba načtení trasy: ' + err.message;
     }
+  }
+
+  function goBackOneStep() {
+    if (currentIndex <= 0) {
+      alert('Jsi už na úplně prvním kroku trasy.');
+      return;
+    }
+    const prevStep = routeSteps[currentIndex - 1];
+    const label = prevStep.kodAB ? `${prevStep.kodAB} – ${prevStep.nazevAB}` : prevStep.nazevAB;
+    if (!confirm(`Chceš se vrátit o krok zpět na "${label}" a upravit ho?`)) {
+      return;
+    }
+    currentIndex--;
+    clearFormInputs();
+    renderStep();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function renderStep() {
@@ -491,8 +659,7 @@
           const item = document.createElement('div');
           item.className = 'notes-history-item';
           const who = n.ridic ? ' (' + n.ridic + ')' : '';
-          const tag = n.typ ? '[' + n.typ + '] ' : '';
-          item.textContent = n.time + who + ': ' + tag + n.text;
+          item.textContent = n.time + who + ': ' + n.text;
           notesList.appendChild(item);
         });
         notesBox.classList.remove('hidden');
@@ -502,6 +669,7 @@
 
       const navDiv = document.getElementById('navLinks');
       if (step.lat && step.lon) {
+        document.getElementById('linkApple').href = 'https://maps.apple.com/?daddr=' + step.lat + ',' + step.lon;
         document.getElementById('linkGmaps').href = 'https://www.google.com/maps/dir/?api=1&destination=' + step.lat + ',' + step.lon;
         document.getElementById('linkWaze').href = 'https://waze.com/ul?ll=' + step.lat + ',' + step.lon + '&navigate=yes';
         document.getElementById('linkMapy').href = 'https://mapy.cz/zakladni?q=' + step.lat + ',' + step.lon;
@@ -528,6 +696,7 @@
     document.getElementById('boxSkener').classList.toggle('hidden', v !== 'Nejde skener');
     document.getElementById('boxNefunkcni').classList.toggle('hidden', v !== 'Nefunkční AB');
     document.getElementById('btnSubmitAB').disabled = false;
+    saveDraftState();
   }
 
   function onPodporaChange() {
@@ -535,6 +704,7 @@
     document.getElementById('podporaNe').classList.toggle('hidden', v !== 'NE');
     document.getElementById('podporaAno').classList.toggle('hidden', v !== 'ANO');
     document.getElementById('btnSubmitAB').disabled = (v === 'NE');
+    saveDraftState();
   }
 
   function compressImage(file, tag) {
@@ -555,6 +725,25 @@
       };
       reader.readAsDataURL(file);
     });
+  }
+
+  function clearFormInputs() {
+    ['h','i','j','k','l','m'].forEach(id => document.getElementById(id).value = 0);
+    resetAllPhotos();
+    document.getElementById('abStav').value = 'OK';
+    document.getElementById('skenerPotvrzeno').checked = false;
+    document.getElementById('volalPodporu').value = '';
+    document.getElementById('infoPodpora').value = '';
+    document.getElementById('poznamkaDohledat').value = '';
+    document.getElementById('poznamka').value = '';
+    document.getElementById('poznamkaVykladka').value = '';
+    document.getElementById('komplikaceDetail').value = '';
+    document.querySelectorAll('.komp:checked').forEach(c => c.checked = false);
+
+    onAbStavChange();
+    onPodporaChange();
+    checkPhotoReqs();
+    clearDraftState();
   }
 
   async function sendData(mode) {
@@ -635,6 +824,19 @@
       payload.poznamka = document.getElementById('poznamkaVykladka').value.trim();
     }
 
+    // Potvrzovací mezikrok před odesláním a přechodem na další box
+    const confirmText = mode === 'ODJEZD'
+      ? `Opravdu chceš potvrdit ODJEZD z depa na trasu "${trasa}"?`
+      : (mode === 'VYKLADKA'
+        ? 'Opravdu chceš odeslat VYKLÁDKU a ukončit celou trasu?'
+        : `Opravdu chceš potvrdit "${step.kodAB} – ${step.nazevAB}" a přejít na další krok?`);
+
+    if (!confirm(confirmText)) {
+      return;
+    }
+
+    saveSessionState();
+
     const btnId = mode === 'ODJEZD' ? 'btnSubmitOdjezd' : (mode === 'AB' ? 'btnSubmitAB' : 'btnSubmitVyk');
     const btn = document.getElementById(btnId);
     btn.disabled = true;
@@ -656,21 +858,7 @@
         ? `✅ Odjezd zapsán (${res.result.time}). Načten 1. AlzaBox.`
         : `✅ Uloženo (${res.result.time}).`;
 
-      ['h','i','j','k','l','m'].forEach(id => document.getElementById(id).value = 0);
-      resetAllPhotos();
-      document.getElementById('abStav').value = 'OK';
-      document.getElementById('skenerPotvrzeno').checked = false;
-      document.getElementById('volalPodporu').value = '';
-      document.getElementById('infoPodpora').value = '';
-      document.getElementById('poznamkaDohledat').value = '';
-      document.getElementById('poznamka').value = '';
-      document.getElementById('poznamkaVykladka').value = '';
-      document.getElementById('komplikaceDetail').value = '';
-      document.querySelectorAll('.komp:checked').forEach(c => c.checked = false);
-
-      onAbStavChange();
-      onPodporaChange();
-      checkPhotoReqs();
+      clearFormInputs();
       renderStep();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
