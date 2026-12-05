@@ -224,7 +224,6 @@
   ✅ Tato trasa už je dnes kompletně hotová (včetně vykládky). Můžeš vybrat další trasu.
 </div>
 
-<!-- Bezpečnostní tlačítko pro vrácení chybně spuštěné trasy na začátek -->
 <div id="resetRouteWrap" class="hidden" style="margin-top: 8px;">
   <button type="button" class="btn btn-reset-route" id="btnResetRoute" onclick="confirmResetSingleRoute()">
     ↩️ Chybně vybraná trasa? Vrátit na začátek
@@ -234,8 +233,7 @@
 <div id="statusMsg" class="hidden"></div>
 
 <script>
-  // ⚠️ SEM VLOŽTE SVOU URL ADRESU WEBOVÉ APLIKACE GOOGLE APPS SCRIPT (KONČÍCÍ NA /exec)
-  const GAS_WEBAPP_URL = 'VLOZTE_SVOU_URL_Z_GOOGLE_SCRIPTU_KONCICI_NA_EXEC';
+  const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzMGCTuBb_ikj8Nc_KY9WU_mLuDA1TYF0nym6FD-DUUyVgNrvg36EizrxIzPEDB4E3XZQ/exec';
 
   window.onerror = function(msg, url, line) {
     var box = document.getElementById('infoPrompt');
@@ -255,9 +253,6 @@
   const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
   async function callApi(payloadObj) {
-    if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('http') !== 0) {
-      throw new Error('Není nastavena URL adresa Google Scriptu (GAS_WEBAPP_URL).');
-    }
     const resp = await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
