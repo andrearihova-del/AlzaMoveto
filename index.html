@@ -244,7 +244,7 @@
     }
   };
 
-  const SESSION_KEY = 'moveto_github_session_v6';
+  const SESSION_KEY = 'moveto_github_session_v7';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
@@ -475,7 +475,8 @@
     try {
       const res = await callApi({ action: 'resetSingleRoute', depo, smena, trasa, ridic });
       btn.disabled = false;
-      routeSteps = res.result.steps;
+      const newState = res.state || res.result;
+      routeSteps = newState.steps;
       currentIndex = 0;
       localStorage.removeItem(SESSION_KEY);
       renderStep();
