@@ -26,7 +26,8 @@
     .btn-primary { background: #2563eb; color: #fff; }
     .btn-start { background: #059669; color: #fff; }
     .btn-dark { background: #1f2937; color: #fff; }
-    .btn-reset-route { background: #fff1f2; color: #be123c; border: 1.5px solid #fda4af; font-size: 14px; padding: 12px; margin-top: 10px; }
+    .btn-step-back { background: #f3f4f6; color: #374151; border: 1.5px solid #d1d5db; font-size: 14px; padding: 12px; margin-top: 10px; }
+    .btn-reset-route { background: #fff1f2; color: #be123c; border: 1.5px solid #fda4af; font-size: 14px; padding: 12px; margin-top: 8px; }
     .btn:disabled { background: #9ca3af; color: #fff; border-color: #9ca3af; cursor: wait; }
     input[type="file"] { width: 100%; padding: 12px; background: #f9fafb; border: 1.5px dashed #9ca3af; border-radius: 10px; font-size: 15px; margin-top: 6px; }
     .alert { background: #fef2f2; border-left: 4px solid #dc2626; padding: 12px; margin-top: 10px; border-radius: 8px; color: #991b1b; font-size: 14px; font-weight: 600; }
@@ -152,7 +153,7 @@
 
   <div id="photoReqBox" class="alert hidden">
     📸 Povinná fotka všeho (Špatně roztřízeno / Nevešlo se / Storno / Vratky)!
-    <input type="file" id="fotoIncidents" accept="image/*" capture="environment" multiple>
+    <input type="file" id="fotoIncidents" accept="image/*" multiple>
   </div>
 
   <div id="boxDohledat" class="info-box hidden" style="background:#fffbeb; border-color:#d97706; color:#92400e;">
@@ -188,7 +189,7 @@
       <label>Co ti řekli na podpoře? *</label>
       <textarea id="infoPodpora" rows="2" placeholder="Zapiš instrukce od podpory..."></textarea>
       <label>📸 Povinná fotka nefunkčního AB *</label>
-      <input type="file" id="fotoAB" accept="image/*" capture="environment" multiple>
+      <input type="file" id="fotoAB" accept="image/*" multiple>
     </div>
   </div>
 
@@ -214,7 +215,7 @@
     <div class="step-title" id="endTitle">Vykládka na depu</div>
   </div>
   <label>📸 Povinné fotky beden, co vracíš na depo *</label>
-  <input type="file" id="fotoVykladka" accept="image/*" capture="environment" multiple>
+  <input type="file" id="fotoVykladka" accept="image/*" multiple>
   <label>Poznámka k vykládce (počet beden apod.)</label>
   <textarea id="poznamkaVykladka" rows="3" placeholder="Např. 4 vratkové bedny, 1 nefunkční..."></textarea>
   <button class="btn btn-dark" id="btnSubmitVyk" onclick="sendData('VYKLADKA')">Odeslat vykládku a ukončit trasu</button>
@@ -225,8 +226,11 @@
 </div>
 
 <div id="resetRouteWrap" class="hidden" style="margin-top: 8px;">
+  <button type="button" class="btn btn-step-back" onclick="stepOneBack()">
+    ⬅️ Vrátit se o 1 box zpět (opravit předchozí krok)
+  </button>
   <button type="button" class="btn btn-reset-route" id="btnResetRoute" onclick="confirmResetSingleRoute()">
-    ↩️ Chybně vybraná trasa? Vrátit na začátek
+    ↩️ Chybně vybraná celá trasa? Vrátit na začátek
   </button>
 </div>
 
@@ -244,7 +248,7 @@
     }
   };
 
-  const SESSION_KEY = 'moveto_github_session_v7';
+  const SESSION_KEY = 'moveto_github_session_v8';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
@@ -355,6 +359,15 @@
     checkPhotoReqs();
   }
 
+  function stepOneBack() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      saveDriverSession();
+      renderStep();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function populateRoutesDropdown() {
     const depo = document.getElementById('depo').value;
     const smena = document.getElementById('smena').value;
@@ -433,13 +446,8 @@
 
       const state = res.state;
       routeSteps = state.steps;
-      if (state.nextIndex === 0) {
-        currentIndex = 0;
-      } else {
-        const saved = loadSavedDriverSession();
-        const savedIdx = (saved && saved.trasa === trasa && saved.smena === smena) ? (saved.currentIndex || 0) : 0;
-        currentIndex = Math.max(state.nextIndex, savedIdx);
-      }
+      // Vždy se řídíme reálným stavem z serveru, aby zastaralá cache v telefonu neskákala na konec
+      currentIndex = state.nextIndex;
       saveDriverSession();
       renderStep();
     } catch (err) {
@@ -588,24 +596,49 @@
     document.getElementById('btnSubmitAB').disabled = (v === 'NE');
   }
 
-  function compressImage(file, tag) {
-    return new Promise(resolve => {
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
+  // Úsporná komprese fotek po jedné přes ObjectURL – nezabírá paměť a neshazuje Safari/Chrome na mobilu
+  function compressImageSafe(file, tag) {
+    return new Promise((resolve, reject) => {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
           const canvas = document.createElement('canvas');
-          const maxW = 640;
+          const maxW = 540;
           const scale = img.width > maxW ? maxW / img.width : 1;
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve({ tag, dataUrl: canvas.toDataURL('image/jpeg', 0.55) });
-        };
-        img.src = e.target.result;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+          // Okamžité uvolnění paměti canvasu i ObjectURL
+          canvas.width = 0;
+          canvas.height = 0;
+          URL.revokeObjectURL(objUrl);
+          resolve({ tag, dataUrl });
+        } catch (err) {
+          URL.revokeObjectURL(objUrl);
+          reject(err);
+        }
       };
-      reader.readAsDataURL(file);
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        reject(new Error('Nepodařilo se načíst fotku z paměti telefonu.'));
+      };
+      img.src = objUrl;
     });
+  }
+
+  async function processFilesSequentially(fileListsWithTags) {
+    const result = [];
+    for (const item of fileListsWithTags) {
+      const files = Array.from(item.files || []).slice(0, 4); // max 4 fotky na jeden krok kvůli limitu přenosu
+      for (const f of files) {
+        const compressed = await compressImageSafe(f, item.tag);
+        result.push(compressed);
+      }
+    }
+    return result;
   }
 
   async function sendData(mode) {
@@ -626,7 +659,7 @@
     saveDriverSession();
 
     const step = routeSteps[currentIndex];
-    const photosToProcess = [];
+    const fileBatches = [];
     let payload = {
       depo, smena, trasa, ridic, spz,
       typHlaseni: mode, kodAB: step.kodAB, nazevAB: step.nazevAB
@@ -664,8 +697,8 @@
         }
       }
 
-      for (let f of incFiles) photosToProcess.push(compressImage(f, 'incident'));
-      for (let f of document.getElementById('fotoAB').files) photosToProcess.push(compressImage(f, 'nefunkcni_AB'));
+      fileBatches.push({ files: incFiles, tag: 'incident' });
+      fileBatches.push({ files: document.getElementById('fotoAB').files, tag: 'nefunkcni_AB' });
 
       payload = {
         ...payload,
@@ -689,7 +722,7 @@
         alert('Přilož fotky beden, co vracíš na depo!');
         return;
       }
-      for (let f of vykFiles) photosToProcess.push(compressImage(f, 'vykladka'));
+      fileBatches.push({ files: vykFiles, tag: 'vykladka' });
       payload.poznamka = document.getElementById('poznamkaVykladka').value.trim();
     }
 
@@ -701,10 +734,10 @@
     const msg = document.getElementById('statusMsg');
     msg.className = 'info-box';
     msg.classList.remove('hidden');
-    msg.textContent = mode === 'ODJEZD' ? '⏳ Zapisuji odjezd...' : '⏳ Odesílám data a fotky...';
+    msg.textContent = mode === 'ODJEZD' ? '⏳ Zapisuji odjezd...' : '⏳ Zpracovávám a odesílám data...';
 
     try {
-      payload.photos = await Promise.all(photosToProcess);
+      payload.photos = await processFilesSequentially(fileBatches);
       const res = await callApi({ action: 'submitReport', payload });
       const result = res.result;
 
