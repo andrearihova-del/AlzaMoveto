@@ -290,7 +290,7 @@
     }
   };
 
-  const PROFILE_KEY = 'moveto_github_profile_v10';
+  const PROFILE_KEY = 'moveto_github_profile_v11';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
@@ -618,10 +618,15 @@
       const res = await callApi({ action: 'resetSingleRoute', depo, smena, trasa, ridic });
       btn.disabled = false;
       const newState = res.state || res.result || {};
-      routeSteps = newState.steps || [];
-      currentIndex = 0;
-      switchTab('current');
-      renderStep();
+
+      if (newState.steps && newState.steps.length > 0) {
+        routeSteps = newState.steps;
+        currentIndex = 0;
+        switchTab('current');
+        renderStep();
+      } else {
+        await onRouteChange(false);
+      }
 
       msg.className = 'success-box';
       msg.textContent = '✅ Trasa "' + trasa + '" byla vrácena na začátek (ODJEZD).';
