@@ -11,6 +11,8 @@
     h2 { margin: 0 0 10px; font-size: 17px; color: #1e3a8a; }
     label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 5px; color: #374151; }
     select, input[type="text"], textarea { width: 100%; padding: 13px 12px; font-size: 16px; border: 1.5px solid #d1d5db; border-radius: 10px; background: #fff; appearance: none; }
+    .codriver-box { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 10px; margin-top: 10px; }
+    .codriver-box label { margin-top: 0; color: #1e3a8a; }
     .step-banner { background: #1e3a8a; color: #fff; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
     .step-progress { font-size: 13px; text-transform: uppercase; opacity: 0.9; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .target-badge { background: #facc15; color: #713f12; padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 13px; }
@@ -43,12 +45,10 @@
     .chk-chip { display: flex; align-items: center; gap: 6px; background: #f3f4f6; padding: 10px 12px; border-radius: 20px; font-size: 14px; }
     .chk-chip input { width: 18px; height: 18px; margin: 0; }
 
-    /* Přepínač záložek Aktuální vs. Hotovo */
     .tabs-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #dbeafe; padding: 5px; border-radius: 12px; margin-bottom: 12px; }
     .tab-btn { border: none; padding: 12px 8px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer; background: transparent; color: #1e3a8a; transition: all 0.15s; }
     .tab-btn.active { background: #1e3a8a; color: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.12); }
 
-    /* Přehled zastávek v záložce Hotovo / Archiv */
     .overview-summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; font-size: 14px; font-weight: 700; color: #334155; }
     .overview-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
     .overview-row:last-child { border-bottom: none; padding-bottom: 2px; }
@@ -87,19 +87,22 @@
   <label>4. Jméno řidiče *</label>
   <input type="text" id="ridic" oninput="saveDriverProfile()" placeholder="Jméno a příjmení">
 
-  <label>5. SPZ vozidla *</label>
+  <div id="zavoznikWrap" class="codriver-box hidden">
+    <label>5. Jméno závozníka (povinné pro tuto trasu) *</label>
+    <input type="text" id="zavoznik" oninput="saveDriverProfile()" placeholder="Jméno a příjmení závozníka">
+  </div>
+
+  <label id="spzLabel">5. SPZ vozidla *</label>
   <input type="text" id="spz" oninput="saveDriverProfile()" placeholder="Např. 1ARV681" style="text-transform: uppercase;">
 </div>
 
 <div id="infoPrompt" class="info-box">⏳ Načítám seznam tras...</div>
 
-<!-- Přepínač mezi aktuálním krokem a přehledem hotových / nehotových zastávek -->
 <div id="tabsBar" class="tabs-bar hidden">
   <button type="button" id="tabBtnCurrent" class="tab-btn active" onclick="switchTab('current')">📍 Aktuální krok</button>
   <button type="button" id="tabBtnHistory" class="tab-btn" onclick="switchTab('history')">✅ Hotovo (0/0)</button>
 </div>
 
-<!-- ZÁLOŽKA 1: AKTUÁLNÍ KROK -->
 <div id="viewCurrent">
   <div id="panelOdjezd" class="card hidden">
     <div class="step-banner" style="background:#065f46;">
@@ -256,7 +259,6 @@
   </div>
 </div>
 
-<!-- ZÁLOŽKA 2: ARCHIV HOTOVÝCH A SEZNAM NEHOTOVÝCH ZASTÁVEK -->
 <div id="viewHistory" class="card hidden">
   <div class="overview-summary">
     <span id="overviewStatsText">Stav trasy: 0 z 0 hotovo</span>
@@ -288,7 +290,7 @@
     }
   };
 
-  const PROFILE_KEY = 'moveto_github_profile_v9';
+  const PROFILE_KEY = 'moveto_github_profile_v10';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
@@ -296,6 +298,26 @@
   let activeTab = 'current';
 
   const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  function requiresCoDriver(trasa, smena) {
+    if (String(smena || '').toUpperCase() !== 'R') return false;
+    const t = norm(trasa);
+    return t.includes('severni') && (t.endsWith(' r') || t.endsWith(' c') || t.includes('denni r') || t.includes('denni c'));
+  }
+
+  function updateCoDriverVisibility() {
+    const trasa = document.getElementById('trasa').value;
+    const smena = document.getElementById('smena').value;
+    const needCo = requiresCoDriver(trasa, smena);
+    const wrap = document.getElementById('zavoznikWrap');
+    const spzLbl = document.getElementById('spzLabel');
+
+    wrap.classList.toggle('hidden', !needCo);
+    spzLbl.textContent = needCo ? '6. SPZ vozidla *' : '5. SPZ vozidla *';
+    if (!needCo) {
+      document.getElementById('zavoznik').value = '';
+    }
+  }
 
   async function callApi(payloadObj) {
     const resp = await fetch(GAS_WEBAPP_URL, {
@@ -320,6 +342,7 @@
         smena: document.getElementById('smena').value,
         trasa: document.getElementById('trasa').value,
         ridic: document.getElementById('ridic').value,
+        zavoznik: document.getElementById('zavoznik').value,
         spz: document.getElementById('spz').value
       };
       localStorage.setItem(PROFILE_KEY, JSON.stringify(data));
@@ -343,6 +366,7 @@
     const saved = loadDriverProfile();
     if (saved) {
       if (saved.ridic) document.getElementById('ridic').value = saved.ridic;
+      if (saved.zavoznik) document.getElementById('zavoznik').value = saved.zavoznik;
       if (saved.spz) document.getElementById('spz').value = saved.spz;
       if (saved.depo) document.getElementById('depo').value = saved.depo;
       if (saved.smena) document.getElementById('smena').value = saved.smena;
@@ -360,11 +384,13 @@
         const trasaSel = document.getElementById('trasa');
         trasaSel.value = saved.trasa;
         if (trasaSel.value === saved.trasa) {
+          updateCoDriverVisibility();
           await onRouteChange(false);
           return;
         }
       }
 
+      updateCoDriverVisibility();
       info.className = 'success-box';
       info.innerHTML = '✅ Připraveno. Vyber depo, směnu a trasu.';
     } catch (err) {
@@ -444,6 +470,7 @@
 
   function onDepoOrShiftChange() {
     populateRoutesDropdown();
+    updateCoDriverVisibility();
     routeSteps = [];
     currentIndex = 0;
     activeTab = 'current';
@@ -456,6 +483,7 @@
     const smena = document.getElementById('smena').value;
     const trasa = document.getElementById('trasa').value;
 
+    updateCoDriverVisibility();
     saveDriverProfile();
 
     if (!trasa) {
@@ -763,10 +791,16 @@
     const smena = document.getElementById('smena').value;
     const trasa = document.getElementById('trasa').value;
     const ridic = document.getElementById('ridic').value.trim();
+    const zavoznik = document.getElementById('zavoznik').value.trim();
     const spz = document.getElementById('spz').value.trim().toUpperCase();
 
     if (!depo || !trasa || !ridic || !spz) {
       alert('Vyplň Depo, Směnu, Trasu, Jméno řidiče a SPZ!');
+      return;
+    }
+    if (requiresCoDriver(trasa, smena) && !zavoznik) {
+      alert('Pro tuto trasu musíš vyplnit i jméno závozníka!');
+      document.getElementById('zavoznik').focus();
       return;
     }
     if (currentIndex >= routeSteps.length) return;
@@ -776,7 +810,7 @@
     const step = routeSteps[currentIndex];
     const fileBatches = [];
     let payload = {
-      depo, smena, trasa, ridic, spz,
+      depo, smena, trasa, ridic, zavoznik, spz,
       typHlaseni: mode, kodAB: step.kodAB, nazevAB: step.nazevAB
     };
 
