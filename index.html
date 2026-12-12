@@ -113,7 +113,7 @@
 </div>
 
 <div id="viewCurrent">
-  <!-- PANEL ODJEZD Z DEPA -->
+  <!-- PANEL ODJEZD Z DEPA (POVINNÁ FOTKA ZE SKLADU + POVINNÉ POTVRZENÍ HLÁŠENÍ ODJEZDU) -->
   <div id="panelOdjezd" class="card hidden">
     <div class="step-banner" style="background:#065f46;">
       <div class="step-progress"><span>Start trasy</span></div>
@@ -121,7 +121,7 @@
     </div>
 
     <div class="warn-box" style="margin-top:0;">
-      <label style="margin-top:0; color:#92400e;">📸 1. Povinná fotka stanoviště (můžeš vyfotit i více fotek po sobě) *</label>
+      <label style="margin-top:0; color:#92400e;">📸 1. POVINNÁ fotka ze skladu / stanoviště (že jsi nezanechal žádný box) *</label>
       <input type="file" id="fotoStanoviste" accept="image/*" multiple onchange="addFilesToBucket('fotoStanoviste')">
       <div id="row_fotoStanoviste" class="file-status-row hidden">
         <span id="cnt_fotoStanoviste" class="file-count-hint"></span>
@@ -129,9 +129,9 @@
       </div>
     </div>
 
-    <label>2. Nahlásil jsi odjezd na depu? *</label>
-    <select id="nahlasilOdjezd" onchange="onNahlasilOdjezdChange()">
-      <option value="">-- Vyber ANO / NE --</option>
+    <label>2. POVINNÉ potvrzení: Nahlásil jsi odjezd na depu? *</label>
+    <select id="nahlasilOdjezd" onchange="updateOdjezdButtonState()">
+      <option value="">-- Musíš vybrat ANO / NE --</option>
       <option value="ANO">ANO – odjezd je nahlášený</option>
       <option value="NE">NE – ještě jsem nenahlásil</option>
     </select>
@@ -140,7 +140,7 @@
       ⛔ Dojdi nahlásit odjezd! Bez nahlášení odjezdu na depu nelze odjet.
     </div>
 
-    <button class="btn btn-start" id="btnSubmitOdjezd" onclick="sendData('ODJEZD')">🚚 Potvrdit odjezd z depa ➔</button>
+    <button class="btn btn-start" id="btnSubmitOdjezd" onclick="sendData('ODJEZD')" disabled>🚚 Potvrdit odjezd z depa ➔</button>
   </div>
 
   <!-- PANEL ALZABOX -->
@@ -213,8 +213,9 @@
       </div>
     </div>
 
+    <!-- POVINNÁ FOTKA PRO VŠECHNY PROBLÉMY (VČETNĚ NEPLATNÉHO KÓDU H A CHYBĚJÍCÍHO ZBOŽÍ K) -->
     <div id="photoReqBox" class="alert hidden">
-      📸 Povinná fotka všeho (Špatně roztřízeno / Nevešlo se / Storno / Vratky – neomezený počet fotek)!
+      📸 Povinná fotka k nahlášenému problému (Neplatný kód / Špatně roztřízeno / Nevešlo se / Chybějící zboží / Storno / Vratky – neomezený počet fotek) *
       <input type="file" id="fotoIncidents" accept="image/*" multiple onchange="addFilesToBucket('fotoIncidents')">
       <div id="row_fotoIncidents" class="file-status-row hidden">
         <span id="cnt_fotoIncidents" class="file-count-hint"></span>
@@ -222,9 +223,10 @@
       </div>
     </div>
 
-    <div id="boxDohledat" class="info-box hidden" style="background:#fffbeb; border-color:#d97706; color:#92400e;">
-      <label style="margin-top:0; color:#92400e;">🔍 Jak dohledat / vzkaz pro ostatní (číslo balíku, popis):</label>
-      <textarea id="poznamkaDohledat" rows="2" placeholder="Např. Chybí balík, zůstal na depu..."></textarea>
+    <!-- TRVALÉ POLE PRO CELÝ ALZABOX: JAK DOHLEDAT / VZKAZ PRO OSTATNÍ -->
+    <div class="warn-box">
+      <label style="margin-top:0; color:#92400e;">🔍 Jak dohledat / vzkaz pro ostatní k tomuto AB (číslo balíku, kód brány, popis):</label>
+      <textarea id="poznamkaDohledat" rows="2" placeholder="Např. Chybí balík č. ..., zůstal na depu, kód brány 1234..."></textarea>
     </div>
 
     <label>Doplňková fotodokumentace k tomuto AB (neomezený počet fotek)</label>
@@ -317,8 +319,8 @@
     </div>
     <input type="text" id="komplikaceDetail" placeholder="Další důvod / upřesnění..." style="margin-top:8px;">
 
-    <label>Poznámka k AB (uloží se i pro další kurýry)</label>
-    <input type="text" id="poznamka" placeholder="Např. Kód brány 1234, zlobí zámek...">
+    <label>Poznámka k AB (interní zápis do reportu)</label>
+    <input type="text" id="poznamka" placeholder="Doplňující poznámka...">
 
     <button class="btn btn-primary" id="btnSubmitAB" onclick="sendData('AB')">Potvrdit AB a přejít na další ➔</button>
   </div>
@@ -377,14 +379,13 @@
     }
   };
 
-  const PROFILE_KEY = 'moveto_github_profile_v13';
+  const PROFILE_KEY = 'moveto_github_profile_v14';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
   let isSubmitting = false;
   let activeTab = 'current';
 
-  // Zásobník pro nastřádání neomezeného počtu fotek (i při focení po jedné přes fotoaparát mobilu)
   const photoBuckets = {
     fotoStanoviste: [],
     fotoIncidents: [],
@@ -400,8 +401,11 @@
     if (!inp || !inp.files || inp.files.length === 0) return;
     const newFiles = Array.from(inp.files);
     photoBuckets[bucketId].push(...newFiles);
-    inp.value = ''; // Vyčistí input, aby šla hned vyfotit další fotka foťákem
+    inp.value = '';
     renderBucketUI(bucketId);
+    if (bucketId === 'fotoStanoviste') {
+      updateOdjezdButtonState();
+    }
   }
 
   function clearBucket(bucketId) {
@@ -409,6 +413,9 @@
     const inp = document.getElementById(bucketId);
     if (inp) inp.value = '';
     renderBucketUI(bucketId);
+    if (bucketId === 'fotoStanoviste') {
+      updateOdjezdButtonState();
+    }
   }
 
   function clearAllBuckets() {
@@ -806,7 +813,7 @@
     if (step.isDeparture) {
       pOdj.classList.remove('hidden');
       document.getElementById('startTitle').textContent = 'Odjezd: ' + step.trasa;
-      onNahlasilOdjezdChange();
+      updateOdjezdButtonState();
     } else if (step.isEnd) {
       pVyk.classList.remove('hidden');
       document.getElementById('endProgress').textContent = 'Konec trasy – Návrat na depo';
@@ -854,12 +861,15 @@
     }
   }
 
-  function onNahlasilOdjezdChange() {
+  function updateOdjezdButtonState() {
     const val = document.getElementById('nahlasilOdjezd').value;
+    const hasPhoto = photoBuckets.fotoStanoviste.length > 0;
     document.getElementById('odjezdNeAlert').classList.toggle('hidden', val !== 'NE');
-    document.getElementById('btnSubmitOdjezd').disabled = (val === 'NE');
+    // Tlačítko odjezdu se odemkne pouze tehdy, když je přiložená fotka ze skladu A vybráno ANO
+    document.getElementById('btnSubmitOdjezd').disabled = !(hasPhoto && val === 'ANO');
   }
 
+  // Povinná fotka se aktivuje při jakémkoliv problému (včetně H Neplatný kód a K Chybějící zboží)
   function checkPhotoReqs() {
     const h = Number(document.getElementById('h').value || 0);
     const i = Number(document.getElementById('i').value || 0);
@@ -867,8 +877,7 @@
     const k = Number(document.getElementById('k').value || 0);
     const l = Number(document.getElementById('l').value || 0);
     const m = Number(document.getElementById('m').value || 0);
-    document.getElementById('photoReqBox').classList.toggle('hidden', (i + j + l + m) === 0);
-    document.getElementById('boxDohledat').classList.toggle('hidden', (h + i + j + k + l + m) === 0);
+    document.getElementById('photoReqBox').classList.toggle('hidden', (h + i + j + k + l + m) === 0);
   }
 
   function onAbStavChange() {
@@ -885,20 +894,21 @@
     document.getElementById('btnSubmitAB').disabled = (v === 'NE');
   }
 
-  function compressImageSafe(file, tag) {
+  // Rychlá komprese fotky (480px, kvalita 0.45) pro okamžité nahrání i na pomalejším mobilním signálu
+  function compressImageFast(file, tag) {
     return new Promise((resolve, reject) => {
       const objUrl = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         try {
           const canvas = document.createElement('canvas');
-          const maxW = 540;
+          const maxW = 480;
           const scale = img.width > maxW ? maxW / img.width : 1;
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.45);
           canvas.width = 0;
           canvas.height = 0;
           URL.revokeObjectURL(objUrl);
@@ -916,25 +926,26 @@
     });
   }
 
-  // Zpracuje neomezený počet nastřádaných fotek ze všech zásobníků
-  async function processBucketsSequentially(bucketTagsList, statusEl) {
-    const result = [];
-    let totalCount = 0;
-    for (const item of bucketTagsList) {
-      totalCount += (photoBuckets[item.bucketId] || []).length;
-    }
-
-    let currentNum = 0;
+  // Paralelní komprese fotek po dávkách (3 najednou) pro výrazně vyšší rychlost
+  async function processBucketsFast(bucketTagsList, statusEl) {
+    const queue = [];
     for (const item of bucketTagsList) {
       const files = photoBuckets[item.bucketId] || [];
       for (const f of files) {
-        currentNum++;
-        if (statusEl && totalCount > 0) {
-          statusEl.textContent = `⏳ Zpracovávám fotku ${currentNum} z ${totalCount}...`;
-        }
-        const compressed = await compressImageSafe(f, item.tag);
-        result.push(compressed);
+        queue.push({ file: f, tag: item.tag });
       }
+    }
+    if (queue.length === 0) return [];
+
+    const result = [];
+    const batchSize = 3;
+    for (let i = 0; i < queue.length; i += batchSize) {
+      const slice = queue.slice(i, i + batchSize);
+      if (statusEl) {
+        statusEl.textContent = `⏳ Připravuji fotky (${Math.min(i + batchSize, queue.length)} z ${queue.length})...`;
+      }
+      const compressedBatch = await Promise.all(slice.map(x => compressImageFast(x.file, x.tag)));
+      result.push(...compressedBatch);
     }
     return result;
   }
@@ -971,7 +982,7 @@
 
     if (mode === 'ODJEZD') {
       if (photoBuckets.fotoStanoviste.length === 0) {
-        alert('Před odjezdem musíš vyfotit své stanoviště, že jsi nezanechal žádný box na skladě!');
+        alert('Před odjezdem musíš vyfotit své stanoviště / sklad, že jsi nezanechal žádný box!');
         return;
       }
       const nahlasil = document.getElementById('nahlasilOdjezd').value;
@@ -990,8 +1001,8 @@
       const lVal = Number(document.getElementById('l').value || 0);
       const mVal = Number(document.getElementById('m').value || 0);
 
-      if ((iVal + jVal + lVal + mVal) > 0 && photoBuckets.fotoIncidents.length === 0) {
-        alert('U položek Špatně roztřízeno / Nevešlo se / Storno / Vratky musíš vyfotit vše!');
+      if ((hVal + iVal + jVal + kVal + lVal + mVal) > 0 && photoBuckets.fotoIncidents.length === 0) {
+        alert('U nahlášených problémů (včetně Neplatného kódu a Chybějícího zboží) musíš přiložit fotku!');
         return;
       }
 
@@ -1052,11 +1063,13 @@
     const msg = document.getElementById('statusMsg');
     msg.className = 'info-box';
     msg.classList.remove('hidden');
-    msg.textContent = mode === 'ODJEZD' ? '⏳ Zapisuji odjezd a ukládám fotky...' : '⏳ Zpracovávám a odesílám data...';
+    msg.textContent = '⏳ Odesílám...';
 
     try {
-      payload.photos = await processBucketsSequentially(bucketBatches, msg);
-      msg.textContent = '⏳ Ukládám do tabulky a na Disk...';
+      payload.photos = await processBucketsFast(bucketBatches, msg);
+      if (payload.photos.length > 0) {
+        msg.textContent = `⏳ Nahrávám ${payload.photos.length} fotek na Disk...`;
+      }
       const res = await callApi({ action: 'submitReport', payload });
       const result = res.result || {};
 
