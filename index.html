@@ -368,7 +368,7 @@
 <div id="statusMsg" class="hidden"></div>
 
 <script>
-  const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzMGCTuBb_ikj8Nc_KY9WU_mLuDA1TYF0nym6FD-DUUyVgNrvg36EizrxIzPEDB4E3XZQ/exec';
+  const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzu8CUHrfcYpXuRDRcAWeDHwIroOdwt4QkVc_iHwtXO45Sk4xml7STE_4RTAU-JVbomHw/exec';
 
   window.onerror = function(msg, url, line) {
     var box = document.getElementById('infoPrompt');
@@ -379,7 +379,7 @@
     }
   };
 
-  const PROFILE_KEY = 'moveto_github_profile_v16';
+  const PROFILE_KEY = 'moveto_github_profile_v18';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
@@ -504,7 +504,7 @@
     } catch (err) {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
-        throw new Error('Vypršel čas spojení se serverem (15 s). Zkontroluj připojení nebo nové nasazení Apps Scriptu.');
+        throw new Error('Vypršel čas spojení se serverem (15 s). Zkontroluj připojení.');
       }
       throw err;
     }
