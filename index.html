@@ -10,7 +10,7 @@
     .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
     h2 { margin: 0 0 10px; font-size: 17px; color: #1e3a8a; }
     label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 5px; color: #374151; }
-    select, input[type="text"], textarea { width: 100%; padding: 13px 12px; font-size: 16px; border: 1.5px solid #d1d5db; border-radius: 10px; background: #fff; appearance: none; }
+    select, input[type="text"], input[type="date"], textarea { width: 100%; padding: 13px 12px; font-size: 16px; border: 1.5px solid #d1d5db; border-radius: 10px; background: #fff; appearance: none; }
     .codriver-box { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 10px; margin-top: 10px; }
     .codriver-box label { margin-top: 0; color: #1e3a8a; }
     .step-banner { background: #1e3a8a; color: #fff; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
@@ -76,32 +76,35 @@
 <div class="card">
   <h2>1. Identifikace trasy</h2>
   <label>1. Depo *</label>
-  <select id="depo" onchange="onDepoOrShiftChange()">
+  <select id="depo" onchange="onDepoOrShiftChange(false)">
     <option value="">-- Vyber depo --</option>
     <option value="Plzen">Plzeň</option>
     <option value="Teplice">Teplice</option>
   </select>
 
   <label>2. Směna *</label>
-  <select id="smena" onchange="onDepoOrShiftChange()">
+  <select id="smena" onchange="onDepoOrShiftChange(true)">
     <option value="R">Ráno (R)</option>
     <option value="N">Noc (N)</option>
   </select>
 
-  <label>3. Trasa *</label>
+  <label>3. Datum směny (den startu trasy) *</label>
+  <input type="date" id="opDate" onchange="onDateChange()">
+
+  <label>4. Trasa *</label>
   <select id="trasa" onchange="onRouteChange(false)">
     <option value="">-- Vyber trasu --</option>
   </select>
 
-  <label>4. Jméno řidiče *</label>
+  <label>5. Jméno řidiče *</label>
   <input type="text" id="ridic" oninput="saveDriverProfile()" placeholder="Jméno a příjmení">
 
   <div id="zavoznikWrap" class="codriver-box hidden">
-    <label>5. Jméno závozníka (povinné pro tuto trasu) *</label>
+    <label>6. Jméno závozníka (povinné pro tuto trasu) *</label>
     <input type="text" id="zavoznik" oninput="saveDriverProfile()" placeholder="Jméno a příjmení závozníka">
   </div>
 
-  <label id="spzLabel">5. SPZ vozidla *</label>
+  <label id="spzLabel">6. SPZ vozidla *</label>
   <input type="text" id="spz" oninput="saveDriverProfile()" placeholder="Např. 1ARV681" style="text-transform: uppercase;">
 </div>
 
@@ -113,10 +116,12 @@
 </div>
 
 <div id="viewCurrent">
-  <!-- PANEL ODJEZD Z DEPA (POVINNÁ FOTKA ZE SKLADU + POVINNÉ POTVRZENÍ HLÁŠENÍ ODJEZDU) -->
   <div id="panelOdjezd" class="card hidden">
     <div class="step-banner" style="background:#065f46;">
-      <div class="step-progress"><span>Start trasy</span></div>
+      <div class="step-progress">
+        <span>Start trasy</span>
+        <span id="odjezdDateBadge" class="target-badge">📅 Dnes</span>
+      </div>
       <div class="step-title" id="startTitle">Odjezd z depa</div>
     </div>
 
@@ -143,7 +148,6 @@
     <button class="btn btn-start" id="btnSubmitOdjezd" onclick="sendData('ODJEZD')" disabled>🚚 Potvrdit odjezd z depa ➔</button>
   </div>
 
-  <!-- PANEL ALZABOX -->
   <div id="panelAB" class="card hidden">
     <div class="step-banner">
       <div class="step-progress">
@@ -213,7 +217,6 @@
       </div>
     </div>
 
-    <!-- POVINNÁ FOTKA PRO VŠECHNY PROBLÉMY (VČETNĚ NEPLATNÉHO KÓDU H A CHYBĚJÍCÍHO ZBOŽÍ K) -->
     <div id="photoReqBox" class="alert hidden">
       📸 Povinná fotka k nahlášenému problému (Neplatný kód / Špatně roztřízeno / Nevešlo se / Chybějící zboží / Storno / Vratky – neomezený počet fotek) *
       <input type="file" id="fotoIncidents" accept="image/*" multiple onchange="addFilesToBucket('fotoIncidents')">
@@ -223,7 +226,6 @@
       </div>
     </div>
 
-    <!-- TRVALÉ POLE PRO CELÝ ALZABOX: JAK DOHLEDAT / VZKAZ PRO OSTATNÍ -->
     <div class="warn-box">
       <label style="margin-top:0; color:#92400e;">🔍 Jak dohledat / vzkaz pro ostatní k tomuto AB (číslo balíku, kód brány, popis):</label>
       <textarea id="poznamkaDohledat" rows="2" placeholder="Např. Chybí balík č. ..., zůstal na depu, kód brány 1234..."></textarea>
@@ -325,7 +327,6 @@
     <button class="btn btn-primary" id="btnSubmitAB" onclick="sendData('AB')">Potvrdit AB a přejít na další ➔</button>
   </div>
 
-  <!-- PANEL VYKLÁDKA NA DEPU -->
   <div id="panelVykladka" class="card hidden">
     <div class="step-banner" style="background:#1f2937;">
       <div class="step-progress"><span id="endProgress">Konec trasy – Návrat na depo</span></div>
@@ -343,11 +344,10 @@
   </div>
 
   <div id="allDoneMsg" class="success-box hidden">
-    ✅ Tato trasa je kompletně hotová (včetně vykládky a vratek). Můžeš vybrat další trasu nebo zkontrolovat záložku Hotovo.
+    ✅ Tato trasa je pro zvolený den kompletně hotová (včetně vykládky a vratek). Můžeš vybrat další trasu nebo zkontrolovat záložku Hotovo.
   </div>
 </div>
 
-<!-- ZÁLOŽKA 2: ARCHIV HOTOVÝCH A SEZNAM NEHOTOVÝCH ZASTÁVEK -->
 <div id="viewHistory" class="card hidden">
   <div class="overview-summary">
     <span id="overviewStatsText">Stav trasy: 0 z 0 hotovo</span>
@@ -379,12 +379,27 @@
     }
   };
 
-  const PROFILE_KEY = 'moveto_github_profile_v14';
+  const PROFILE_KEY = 'moveto_github_profile_v15';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
   let isSubmitting = false;
   let activeTab = 'current';
+
+  function getDefaultShiftDateStr(smena) {
+    const now = new Date();
+    const isNight = (String(smena || 'R').toUpperCase() === 'N');
+    const d = (isNight && now.getHours() < 12)
+      ? new Date(now.getTime() - 12 * 60 * 60 * 1000)
+      : now;
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function formatCzDate(isoStr) {
+    if (!isoStr || !isoStr.includes('-')) return isoStr || '';
+    const p = isoStr.split('-');
+    return `${p[2]}.${p[1]}.${p[0]}`;
+  }
 
   const photoBuckets = {
     fotoStanoviste: [],
@@ -452,7 +467,7 @@
     const spzLbl = document.getElementById('spzLabel');
 
     wrap.classList.toggle('hidden', !needCo);
-    spzLbl.textContent = needCo ? '6. SPZ vozidla *' : '5. SPZ vozidla *';
+    spzLbl.textContent = needCo ? '7. SPZ vozidla *' : '6. SPZ vozidla *';
     if (!needCo) {
       document.getElementById('zavoznik').value = '';
     }
@@ -514,6 +529,9 @@
       document.getElementById('smena').value = (hr >= 19 || hr < 4) ? 'N' : 'R';
     }
 
+    // Vždy nastavíme aktuální provozní datum podle zvolené směny (aby nikdy nezůstalo staré ze včera)
+    document.getElementById('opDate').value = getDefaultShiftDateStr(document.getElementById('smena').value);
+
     try {
       const res = await callApi({ action: 'getInitialMeta' });
       ROUTES_META = res.data || { R: [], N: [], debug: '' };
@@ -531,7 +549,7 @@
 
       updateCoDriverVisibility();
       info.className = 'success-box';
-      info.innerHTML = '✅ Připraveno. Vyber depo, směnu a trasu.';
+      info.innerHTML = '✅ Připraveno. Vyber depo, směnu, datum a trasu.';
     } catch (err) {
       info.className = 'alert';
       info.textContent = '❌ Chyba serveru: ' + (err && err.message ? err.message : String(err));
@@ -607,7 +625,10 @@
     trasaSel.disabled = false;
   }
 
-  function onDepoOrShiftChange() {
+  function onDepoOrShiftChange(isShiftChange) {
+    if (isShiftChange) {
+      document.getElementById('opDate').value = getDefaultShiftDateStr(document.getElementById('smena').value);
+    }
     populateRoutesDropdown();
     updateCoDriverVisibility();
     routeSteps = [];
@@ -617,10 +638,18 @@
     renderStep();
   }
 
+  function onDateChange() {
+    const trasa = document.getElementById('trasa').value;
+    if (trasa) {
+      onRouteChange(false);
+    }
+  }
+
   async function onRouteChange(isSilent) {
     const depo = document.getElementById('depo').value;
     const smena = document.getElementById('smena').value;
     const trasa = document.getElementById('trasa').value;
+    const opDate = document.getElementById('opDate').value || getDefaultShiftDateStr(smena);
 
     updateCoDriverVisibility();
     saveDriverProfile();
@@ -640,11 +669,11 @@
       renderStep();
       info.className = 'info-box';
       info.classList.remove('hidden');
-      info.textContent = '⏳ Načítám aktuální stav trasy ze serveru...';
+      info.textContent = '⏳ Načítám trasu pro den ' + formatCzDate(opDate) + '...';
     }
 
     try {
-      const res = await callApi({ action: 'getRouteState', depo, smena, trasa });
+      const res = await callApi({ action: 'getRouteState', depo, smena, trasa, opDate });
       if (isSubmitting) return;
       if (document.getElementById('trasa').value !== trasa || document.getElementById('smena').value !== smena) return;
 
@@ -737,12 +766,13 @@
     const smena = document.getElementById('smena').value;
     const trasa = document.getElementById('trasa').value;
     const ridic = document.getElementById('ridic').value.trim();
+    const opDate = document.getElementById('opDate').value || getDefaultShiftDateStr(smena);
 
     if (!trasa || isSubmitting) return;
 
     const ok = confirm(
-      'Opravdu chceš vrátit trasu "' + trasa + '" (' + (smena === 'R' ? 'Ráno' : 'Noc') + ') zpět na začátek?\n\n' +
-      'Chybný odjezd se zruší a trasa se uvolní od startu pro správného řidiče.'
+      'Opravdu chceš vrátit trasu "' + trasa + '" (' + formatCzDate(opDate) + ') zpět na začátek?\n\n' +
+      'Chybný odjezd se zruší a trasa se uvolní od startu.'
     );
     if (!ok) return;
 
@@ -754,7 +784,7 @@
     msg.textContent = '⏳ Vracím trasu na začátek...';
 
     try {
-      const res = await callApi({ action: 'resetSingleRoute', depo, smena, trasa, ridic });
+      const res = await callApi({ action: 'resetSingleRoute', depo, smena, trasa, ridic, opDate });
       btn.disabled = false;
       const newState = res.state || res.result || {};
 
@@ -784,6 +814,7 @@
     const pVyk = document.getElementById('panelVykladka');
     const done = document.getElementById('allDoneMsg');
     const resetWrap = document.getElementById('resetRouteWrap');
+    const opDate = document.getElementById('opDate').value;
 
     pOdj.classList.add('hidden');
     pAB.classList.add('hidden');
@@ -813,15 +844,16 @@
     if (step.isDeparture) {
       pOdj.classList.remove('hidden');
       document.getElementById('startTitle').textContent = 'Odjezd: ' + step.trasa;
+      document.getElementById('odjezdDateBadge').textContent = '📅 ' + formatCzDate(opDate);
       updateOdjezdButtonState();
     } else if (step.isEnd) {
       pVyk.classList.remove('hidden');
-      document.getElementById('endProgress').textContent = 'Konec trasy – Návrat na depo';
+      document.getElementById('endProgress').textContent = 'Konec trasy (' + formatCzDate(opDate) + ')';
       document.getElementById('endTitle').textContent = step.nazevAB || 'Vykládka vratek';
     } else {
       pAB.classList.remove('hidden');
       const totalAB = routeSteps.filter(s => !s.isDeparture && !s.isEnd).length;
-      document.getElementById('stepProgress').textContent = 'AlzaBox ' + currentIndex + ' z ' + totalAB;
+      document.getElementById('stepProgress').textContent = 'AlzaBox ' + currentIndex + ' z ' + totalAB + ' (' + formatCzDate(opDate) + ')';
       document.getElementById('stepTitle').textContent = step.kodAB + ' – ' + step.nazevAB;
 
       const targetBadge = document.getElementById('stepTargetTime');
@@ -865,11 +897,9 @@
     const val = document.getElementById('nahlasilOdjezd').value;
     const hasPhoto = photoBuckets.fotoStanoviste.length > 0;
     document.getElementById('odjezdNeAlert').classList.toggle('hidden', val !== 'NE');
-    // Tlačítko odjezdu se odemkne pouze tehdy, když je přiložená fotka ze skladu A vybráno ANO
     document.getElementById('btnSubmitOdjezd').disabled = !(hasPhoto && val === 'ANO');
   }
 
-  // Povinná fotka se aktivuje při jakémkoliv problému (včetně H Neplatný kód a K Chybějící zboží)
   function checkPhotoReqs() {
     const h = Number(document.getElementById('h').value || 0);
     const i = Number(document.getElementById('i').value || 0);
@@ -894,7 +924,6 @@
     document.getElementById('btnSubmitAB').disabled = (v === 'NE');
   }
 
-  // Rychlá komprese fotky (480px, kvalita 0.45) pro okamžité nahrání i na pomalejším mobilním signálu
   function compressImageFast(file, tag) {
     return new Promise((resolve, reject) => {
       const objUrl = URL.createObjectURL(file);
@@ -926,7 +955,6 @@
     });
   }
 
-  // Paralelní komprese fotek po dávkách (3 najednou) pro výrazně vyšší rychlost
   async function processBucketsFast(bucketTagsList, statusEl) {
     const queue = [];
     for (const item of bucketTagsList) {
@@ -955,13 +983,14 @@
 
     const depo = document.getElementById('depo').value;
     const smena = document.getElementById('smena').value;
+    const opDate = document.getElementById('opDate').value;
     const trasa = document.getElementById('trasa').value;
     const ridic = document.getElementById('ridic').value.trim();
     const zavoznik = document.getElementById('zavoznik').value.trim();
     const spz = document.getElementById('spz').value.trim().toUpperCase();
 
-    if (!depo || !trasa || !ridic || !spz) {
-      alert('Vyplň Depo, Směnu, Trasu, Jméno řidiče a SPZ!');
+    if (!depo || !opDate || !trasa || !ridic || !spz) {
+      alert('Vyplň Depo, Směnu, Datum směny, Trasu, Jméno řidiče a SPZ!');
       return;
     }
     if (requiresCoDriver(trasa, smena) && !zavoznik) {
@@ -976,7 +1005,7 @@
     const step = routeSteps[currentIndex];
     const bucketBatches = [];
     let payload = {
-      depo, smena, trasa, ridic, zavoznik, spz,
+      depo, smena, opDate, trasa, ridic, zavoznik, spz,
       typHlaseni: mode, kodAB: step.kodAB, nazevAB: step.nazevAB
     };
 
@@ -1046,99 +1075,4 @@
         poznPoskozeniAB: document.getElementById('poznPoskozeniAB').value.trim(),
         poznamka: document.getElementById('poznamka').value.trim()
       };
-    } else if (mode === 'VYKLADKA') {
-      if (photoBuckets.fotoVykladka.length === 0) {
-        alert('Přilož fotky beden, co vracíš na depo!');
-        return;
-      }
-      bucketBatches.push({ bucketId: 'fotoVykladka', tag: 'vykladka' });
-      payload.poznamka = document.getElementById('poznamkaVykladka').value.trim();
-    }
-
-    isSubmitting = true;
-    const btnId = mode === 'ODJEZD' ? 'btnSubmitOdjezd' : (mode === 'AB' ? 'btnSubmitAB' : 'btnSubmitVyk');
-    const btn = document.getElementById(btnId);
-    btn.disabled = true;
-
-    const msg = document.getElementById('statusMsg');
-    msg.className = 'info-box';
-    msg.classList.remove('hidden');
-    msg.textContent = '⏳ Odesílám...';
-
-    try {
-      payload.photos = await processBucketsFast(bucketBatches, msg);
-      if (payload.photos.length > 0) {
-        msg.textContent = `⏳ Nahrávám ${payload.photos.length} fotek na Disk...`;
-      }
-      const res = await callApi({ action: 'submitReport', payload });
-      const result = res.result || {};
-
-      isSubmitting = false;
-      btn.disabled = false;
-
-      const shortT = String(result.time || '').match(/(\d{1,2}:\d{2})/);
-      routeSteps[currentIndex].isDone = true;
-      routeSteps[currentIndex].doneTime = shortT ? shortT[1] : (result.time || 'Hotovo');
-
-      if (mode === 'AB') {
-        const parts = [];
-        if (payload.h > 0) parts.push(`Neplatný kód: ${payload.h}`);
-        if (payload.i > 0) parts.push(`Špatně roztřízeno: ${payload.i}`);
-        if (payload.j > 0) parts.push(`Nevešlo se: ${payload.j}`);
-        if (payload.k > 0) parts.push(`Chybějící: ${payload.k}`);
-        if (payload.l > 0) parts.push(`Storno: ${payload.l}`);
-        if (payload.m > 0) parts.push(`Vratky: ${payload.m}`);
-        if (payload.abStav && payload.abStav !== 'OK') parts.push(payload.abStav);
-        if (payload.poznNad5000) parts.push(`Nad 5000 Kč: ${payload.poznNad5000}`);
-        if (payload.poznRozbite) parts.push(`Rozbité: ${payload.poznRozbite}`);
-        if (payload.poznPoskozeniAB) parts.push(`Poškození AB: ${payload.poznPoskozeniAB}`);
-        const noteTxt = [payload.poznamkaDohledat, payload.poznamka].filter(Boolean).join(' | ');
-        if (noteTxt) parts.push(`Pozn.: ${noteTxt}`);
-        routeSteps[currentIndex].summaryInfo = parts.join(' • ');
-      }
-
-      const nextUndone = routeSteps.findIndex(s => !s.isDone);
-      currentIndex = nextUndone >= 0 ? nextUndone : routeSteps.length;
-
-      msg.className = 'success-box';
-      msg.textContent = mode === 'ODJEZD'
-        ? '✅ Odjezd zapsán (' + result.time + '). Načten 1. AlzaBox.'
-        : (mode === 'VYKLADKA' ? '✅ Vykládka uložena (' + result.time + '). Trasa ukončena!' : '✅ Box uložen (' + result.time + ').');
-
-      ['h','i','j','k','l','m'].forEach(id => document.getElementById(id).value = 0);
-      clearAllBuckets();
-      ['accNad5000', 'accRozbite', 'accPoskozeniAB'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.open = false;
-      });
-
-      document.getElementById('nahlasilOdjezd').value = '';
-      document.getElementById('abStav').value = 'OK';
-      document.getElementById('skenerPotvrzeno').checked = false;
-      document.getElementById('volalPodporu').value = '';
-      document.getElementById('infoPodpora').value = '';
-      document.getElementById('poznamkaDohledat').value = '';
-      document.getElementById('poznNad5000').value = '';
-      document.getElementById('poznRozbite').value = '';
-      document.getElementById('poznPoskozeniAB').value = '';
-      document.getElementById('poznamka').value = '';
-      document.getElementById('poznamkaVykladka').value = '';
-      document.getElementById('komplikaceDetail').value = '';
-      document.querySelectorAll('.komp:checked').forEach(c => c.checked = false);
-
-      onAbStavChange();
-      onPodporaChange();
-      checkPhotoReqs();
-      switchTab('current');
-      renderStep();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (err) {
-      isSubmitting = false;
-      btn.disabled = false;
-      msg.className = 'alert';
-      msg.textContent = '❌ Chyba odeslání (zkus kliknout znovu): ' + (err && err.message ? err.message : String(err));
-    }
-  }
-</script>
-</body>
-</html>
+    } else if (mode === 'VYKLADKA')
