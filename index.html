@@ -379,7 +379,7 @@
     }
   };
 
-  const PROFILE_KEY = 'moveto_github_profile_v15';
+  const PROFILE_KEY = 'moveto_github_profile_v16';
   let ROUTES_META = { R: [], N: [], debug: '' };
   let routeSteps = [];
   let currentIndex = 0;
@@ -474,19 +474,40 @@
   }
 
   async function callApi(payloadObj) {
-    const resp = await fetch(GAS_WEBAPP_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payloadObj)
-    });
-    if (!resp.ok) {
-      throw new Error('Chyba spojení se serverem (HTTP ' + resp.status + ')');
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const resp = await fetch(GAS_WEBAPP_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payloadObj),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (!resp.ok) {
+        throw new Error('Server vrátil chybu HTTP ' + resp.status);
+      }
+      const text = await resp.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Server nevrátil platná data (zkontroluj oprávnění Web Appu: Kdokoli).');
+      }
+      if (!json.ok) {
+        throw new Error(json.error || 'Neznámá chyba serveru');
+      }
+      return json;
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err.name === 'AbortError') {
+        throw new Error('Vypršel čas spojení se serverem (15 s). Zkontroluj připojení nebo nové nasazení Apps Scriptu.');
+      }
+      throw err;
     }
-    const json = await resp.json();
-    if (!json.ok) {
-      throw new Error(json.error || 'Neznámá chyba serveru');
-    }
-    return json;
   }
 
   function saveDriverProfile() {
@@ -529,7 +550,6 @@
       document.getElementById('smena').value = (hr >= 19 || hr < 4) ? 'N' : 'R';
     }
 
-    // Vždy nastavíme aktuální provozní datum podle zvolené směny (aby nikdy nezůstalo staré ze včera)
     document.getElementById('opDate').value = getDefaultShiftDateStr(document.getElementById('smena').value);
 
     try {
@@ -1075,4 +1095,99 @@
         poznPoskozeniAB: document.getElementById('poznPoskozeniAB').value.trim(),
         poznamka: document.getElementById('poznamka').value.trim()
       };
-    } else if (mode === 'VYKLADKA')
+    } else if (mode === 'VYKLADKA') {
+      if (photoBuckets.fotoVykladka.length === 0) {
+        alert('Přilož fotky beden, co vracíš na depo!');
+        return;
+      }
+      bucketBatches.push({ bucketId: 'fotoVykladka', tag: 'vykladka' });
+      payload.poznamka = document.getElementById('poznamkaVykladka').value.trim();
+    }
+
+    isSubmitting = true;
+    const btnId = mode === 'ODJEZD' ? 'btnSubmitOdjezd' : (mode === 'AB' ? 'btnSubmitAB' : 'btnSubmitVyk');
+    const btn = document.getElementById(btnId);
+    btn.disabled = true;
+
+    const msg = document.getElementById('statusMsg');
+    msg.className = 'info-box';
+    msg.classList.remove('hidden');
+    msg.textContent = '⏳ Odesílám...';
+
+    try {
+      payload.photos = await processBucketsFast(bucketBatches, msg);
+      if (payload.photos.length > 0) {
+        msg.textContent = `⏳ Nahrávám ${payload.photos.length} fotek na Disk...`;
+      }
+      const res = await callApi({ action: 'submitReport', payload });
+      const result = res.result || {};
+
+      isSubmitting = false;
+      btn.disabled = false;
+
+      const shortT = String(result.time || '').match(/(\d{1,2}:\d{2})/);
+      routeSteps[currentIndex].isDone = true;
+      routeSteps[currentIndex].doneTime = shortT ? shortT[1] : (result.time || 'Hotovo');
+
+      if (mode === 'AB') {
+        const parts = [];
+        if (payload.h > 0) parts.push(`Neplatný kód: ${payload.h}`);
+        if (payload.i > 0) parts.push(`Špatně roztřízeno: ${payload.i}`);
+        if (payload.j > 0) parts.push(`Nevešlo se: ${payload.j}`);
+        if (payload.k > 0) parts.push(`Chybějící: ${payload.k}`);
+        if (payload.l > 0) parts.push(`Storno: ${payload.l}`);
+        if (payload.m > 0) parts.push(`Vratky: ${payload.m}`);
+        if (payload.abStav && payload.abStav !== 'OK') parts.push(payload.abStav);
+        if (payload.poznNad5000) parts.push(`Nad 5000 Kč: ${payload.poznNad5000}`);
+        if (payload.poznRozbite) parts.push(`Rozbité: ${payload.poznRozbite}`);
+        if (payload.poznPoskozeniAB) parts.push(`Poškození AB: ${payload.poznPoskozeniAB}`);
+        const noteTxt = [payload.poznamkaDohledat, payload.poznamka].filter(Boolean).join(' | ');
+        if (noteTxt) parts.push(`Pozn.: ${noteTxt}`);
+        routeSteps[currentIndex].summaryInfo = parts.join(' • ');
+      }
+
+      const nextUndone = routeSteps.findIndex(s => !s.isDone);
+      currentIndex = nextUndone >= 0 ? nextUndone : routeSteps.length;
+
+      msg.className = 'success-box';
+      msg.textContent = mode === 'ODJEZD'
+        ? '✅ Odjezd zapsán (' + result.time + '). Načten 1. AlzaBox.'
+        : (mode === 'VYKLADKA' ? '✅ Vykládka uložena (' + result.time + '). Trasa ukončena!' : '✅ Box uložen (' + result.time + ').');
+
+      ['h','i','j','k','l','m'].forEach(id => document.getElementById(id).value = 0);
+      clearAllBuckets();
+      ['accNad5000', 'accRozbite', 'accPoskozeniAB'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.open = false;
+      });
+
+      document.getElementById('nahlasilOdjezd').value = '';
+      document.getElementById('abStav').value = 'OK';
+      document.getElementById('skenerPotvrzeno').checked = false;
+      document.getElementById('volalPodporu').value = '';
+      document.getElementById('infoPodpora').value = '';
+      document.getElementById('poznamkaDohledat').value = '';
+      document.getElementById('poznNad5000').value = '';
+      document.getElementById('poznRozbite').value = '';
+      document.getElementById('poznPoskozeniAB').value = '';
+      document.getElementById('poznamka').value = '';
+      document.getElementById('poznamkaVykladka').value = '';
+      document.getElementById('komplikaceDetail').value = '';
+      document.querySelectorAll('.komp:checked').forEach(c => c.checked = false);
+
+      onAbStavChange();
+      onPodporaChange();
+      checkPhotoReqs();
+      switchTab('current');
+      renderStep();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      isSubmitting = false;
+      btn.disabled = false;
+      msg.className = 'alert';
+      msg.textContent = '❌ Chyba odeslání (zkus kliknout znovu): ' + (err && err.message ? err.message : String(err));
+    }
+  }
+</script>
+</body>
+</html>
